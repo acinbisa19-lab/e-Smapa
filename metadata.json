@@ -1,0 +1,6 @@
+{
+  "name": "e-Smapa",
+  "description": "Aplikasi absensi siswa modern berbasis Android untuk SMA Negeri 4 Semarang dengan database offline Room, rekap laporan PDF, dan backup/restore database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

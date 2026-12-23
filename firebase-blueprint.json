@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated teacher profile, school settings, and cloud backup summary metadata isolated strictly to the account owner.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Google account email (PII restricted strictly to owner)."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Google account display name."
+        },
+        "teacherName": {
+          "type": "string",
+          "description": "Configured teacher name used on dashboard and PDF reports."
+        },
+        "schoolName": {
+          "type": "string",
+          "description": "School name used on app header and PDF reports."
+        },
+        "schoolAddress": {
+          "type": "string",
+          "description": "School address printed on PDF report headers."
+        },
+        "academicYear": {
+          "type": "string",
+          "description": "Active academic year and semester."
+        },
+        "teacherNip": {
+          "type": "string",
+          "description": "Optional teacher NIP (Nomor Induk Pegawai) synced across devices."
+        },
+        "gradePresetsJson": {
+          "type": "string",
+          "description": "Optional JSON object storing custom T/UH/Ujian preset names."
+        },
+        "themeMode": {
+          "type": "string",
+          "description": "Optional UI theme preference (SYSTEM, LIGHT, or DARK)."
+        },
+        "profilePhotoBase64": {
+          "type": "string",
+          "description": "Optional compact Base64 JPEG thumbnail of the user profile photo (<= 60000 chars)."
+        },
+        "classCount": {
+          "type": "integer",
+          "description": "Number of classes stored in the latest cloud backup."
+        },
+        "studentCount": {
+          "type": "integer",
+          "description": "Number of students stored in the latest cloud backup."
+        },
+        "teacherSubjectCount": {
+          "type": "integer",
+          "description": "Number of teacher/subject assignments stored in the latest cloud backup."
+        },
+        "attendanceCount": {
+          "type": "integer",
+          "description": "Number of attendance records stored in the latest cloud backup."
+        },
+        "gradeCount": {
+          "type": "integer",
+          "description": "Number of grade records (T/UH/Ujian) stored in the latest cloud backup."
+        },
+        "lastSyncAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last completed cloud backup. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable creation timestamp. Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification timestamp. Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "teacherName",
+        "schoolName",
+        "schoolAddress",
+        "academicYear",
+        "classCount",
+        "studentCount",
+        "teacherSubjectCount",
+        "attendanceCount",
+        "gradeCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudClass": {
+      "title": "CloudClass",
+      "description": "School class backed up to the owner's Firestore namespace.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "major": { "type": "string" },
+        "homeroomTeacher": { "type": "string" },
+        "localCreatedAt": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "gradeLevel", "major", "homeroomTeacher", "localCreatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudStudent": {
+      "title": "CloudStudent",
+      "description": "Student record keyed logically by NISN and linked by className.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "nisn": { "type": "string" },
+        "fullName": { "type": "string" },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "className": { "type": "string" },
+        "localCreatedAt": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "nisn", "fullName", "gender", "className", "localCreatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudTeacherSubject": {
+      "title": "CloudTeacherSubject",
+      "description": "Teacher and subject mapping record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "nip": { "type": "string" },
+        "localCreatedAt": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "teacherName", "subjectName", "nip", "localCreatedAt", "createdAt", "updatedAt"]
+    },
+    "CloudAttendance": {
+      "title": "CloudAttendance",
+      "description": "Attendance entry backed up using natural composite keys to avoid cross-device ID collisions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentNisn": { "type": "string" },
+        "className": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "date": { "type": "string" },
+        "session": { "type": "string" },
+        "status": { "type": "string", "enum": ["HADIR", "IZIN", "SAKIT", "ALPA"] },
+        "note": { "type": "string" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "studentNisn",
+        "className",
+        "teacherName",
+        "subjectName",
+        "date",
+        "session",
+        "status",
+        "note",
+        "localUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudGrade": {
+      "title": "CloudGrade",
+      "description": "Grade entry (T, UH, Ujian) backed up using natural composite keys.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentNisn": { "type": "string" },
+        "className": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "subjectName": { "type": "string" },
+        "type": { "type": "string", "enum": ["TUGAS", "ULANGAN_HARIAN", "UJIAN"] },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "score": { "type": "number" },
+        "note": { "type": "string" },
+        "localUpdatedAt": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "studentNisn",
+        "className",
+        "teacherName",
+        "subjectName",
+        "type",
+        "title",
+        "date",
+        "score",
+        "note",
+        "localUpdatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, school settings, and cloud backup metadata."
+    },
+    "/users/{userId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/CloudClass" },
+      "description": "User-isolated class backup records."
+    },
+    "/users/{userId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/CloudStudent" },
+      "description": "User-isolated student backup records."
+    },
+    "/users/{userId}/teacherSubjects/{tsId}": {
+      "schema": { "$ref": "#/entities/CloudTeacherSubject" },
+      "description": "User-isolated teacher/subject backup records."
+    },
+    "/users/{userId}/attendance/{attId}": {
+      "schema": { "$ref": "#/entities/CloudAttendance" },
+      "description": "User-isolated attendance backup records."
+    },
+    "/users/{userId}/grades/{gradeId}": {
+      "schema": { "$ref": "#/entities/CloudGrade" },
+      "description": "User-isolated grade (T/UH/Ujian) backup records."
+    }
+  }
+}

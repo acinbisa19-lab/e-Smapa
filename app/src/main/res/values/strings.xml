@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">e-Smapa</string>
+    <string name="app_tagline">Sistem Absensi &amp; Penilaian Digital</string>
+    <string name="app_version_label">e-Smapa v1.0.0</string>
+    <string name="default_school_name">SMA Negeri 4 Semarang</string>
+    <string name="default_teacher_name">Guru Pengampu</string>
+    <string name="menu_beranda">Beranda</string>
+    <string name="menu_kelas">Kelas</string>
+    <string name="menu_siswa">Siswa</string>
+    <string name="menu_guru_mapel">Guru &amp; Mapel</string>
+    <string name="menu_absensi">Absensi</string>
+    <string name="menu_penilaian">Penilaian</string>
+    <string name="menu_rekap">Rekap</string>
+    <string name="menu_backup">Backup &amp; Restore</string>
+    <string name="menu_pengaturan">Pengaturan</string>
+    <string name="menu_keluar">Keluar</string>
+    <string name="status_online">Tersambung Internet</string>
+    <string name="status_offline">Tidak Tersambung (Mode Offline)</string>
+    <string name="status_hadir">Hadir</string>
+    <string name="status_izin">Izin</string>
+    <string name="status_sakit">Sakit</string>
+    <string name="status_alpa">Alpa</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_search">Cari</string>
+    <string name="cd_school_logo">Logo Sekolah e-Smapa</string>
+    <string name="cd_smapa_logo">Logo Smapa Inspiratif</string>
+    <string name="cd_menu_button">Buka menu navigasi</string>
+    <string name="cd_back_button">Kembali</string>
+    <string name="cd_add_button">Tambah data baru</string>
+</resources>

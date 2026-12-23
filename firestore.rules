@@ -1,0 +1,323 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null || isValidTimestamp(data[field]);
+    }
+
+    function isNonNegInt(v, maxVal) {
+      return v is int && v >= 0 && v <= maxVal;
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             data.displayName is string && data.displayName.size() <= 120 &&
+             data.teacherName is string && data.teacherName.size() <= 120 &&
+             data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160 &&
+             data.schoolAddress is string && data.schoolAddress.size() <= 300 &&
+             data.academicYear is string && data.academicYear.size() <= 80 &&
+             (!('teacherNip' in data) || (data.teacherNip is string && data.teacherNip.size() <= 50)) &&
+             (!('gradePresetsJson' in data) || (data.gradePresetsJson is string && data.gradePresetsJson.size() <= 2000)) &&
+             (!('themeMode' in data) || (data.themeMode is string && data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'])) &&
+             (!('profilePhotoBase64' in data) || (data.profilePhotoBase64 is string && data.profilePhotoBase64.size() <= 60000)) &&
+             isNonNegInt(data.classCount, 1000) &&
+             isNonNegInt(data.studentCount, 20000) &&
+             isNonNegInt(data.teacherSubjectCount, 2000) &&
+             isNonNegInt(data.attendanceCount, 200000) &&
+             isNonNegInt(data.gradeCount, 200000) &&
+             isValidOptionalTimestamp(data, 'lastSyncAt') &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClass(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.gradeLevel is string && data.gradeLevel.size() <= 20 &&
+             data.major is string && data.major.size() <= 80 &&
+             data.homeroomTeacher is string && data.homeroomTeacher.size() <= 120 &&
+             isNonNegInt(data.localCreatedAt, 4102444800000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.nisn is string && data.nisn.size() >= 1 && data.nisn.size() <= 50 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 150 &&
+             data.gender is string && data.gender in ['L', 'P'] &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 100 &&
+             isNonNegInt(data.localCreatedAt, 4102444800000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTeacherSubject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+             data.nip is string && data.nip.size() <= 50 &&
+             isNonNegInt(data.localCreatedAt, 4102444800000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.studentNisn is string && data.studentNisn.size() >= 1 && data.studentNisn.size() <= 50 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 100 &&
+             data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+             data.date is string && data.date.size() >= 1 && data.date.size() <= 20 &&
+             data.session is string && data.session.size() >= 1 && data.session.size() <= 80 &&
+             data.status is string && data.status in ['HADIR', 'IZIN', 'SAKIT', 'ALPA'] &&
+             data.note is string && data.note.size() <= 300 &&
+             isNonNegInt(data.localUpdatedAt, 4102444800000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGrade(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.studentNisn is string && data.studentNisn.size() >= 1 && data.studentNisn.size() <= 50 &&
+             data.className is string && data.className.size() >= 1 && data.className.size() <= 100 &&
+             data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+             data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120 &&
+             data.type is string && data.type in ['TUGAS', 'ULANGAN_HARIAN', 'UJIAN'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.date is string && data.date.size() >= 1 && data.date.size() <= 20 &&
+             (data.score is int || data.score is float) && data.score >= 0 && data.score <= 100 &&
+             data.note is string && data.note.size() <= 300 &&
+             isNonNegInt(data.localUpdatedAt, 4102444800000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Profile (PII strictly owner-only) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'teacherName',
+                         'schoolName', 'schoolAddress', 'academicYear',
+                         'classCount', 'studentCount', 'teacherSubjectCount',
+                         'attendanceCount', 'gradeCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'teacherName',
+                         'schoolName', 'schoolAddress', 'academicYear',
+                         'teacherNip', 'gradePresetsJson', 'themeMode', 'profilePhotoBase64',
+                         'classCount', 'studentCount', 'teacherSubjectCount',
+                         'attendanceCount', 'gradeCount', 'lastSyncAt', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'email', 'displayName', 'teacherName',
+                         'schoolName', 'schoolAddress', 'academicYear',
+                         'teacherNip', 'gradePresetsJson', 'themeMode', 'profilePhotoBase64',
+                         'classCount', 'studentCount', 'teacherSubjectCount',
+                         'attendanceCount', 'gradeCount', 'lastSyncAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Classes ---
+      match /classes/{classId} {
+        allow get: if isOwner(userId) && isValidId(classId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(classId) &&
+                         isValidClass(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'gradeLevel', 'major',
+                           'homeroomTeacher', 'localCreatedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'gradeLevel', 'major',
+                           'homeroomTeacher', 'localCreatedAt', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(classId) &&
+                         isValidClass(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'gradeLevel', 'major', 'homeroomTeacher',
+                           'localCreatedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(classId);
+      }
+
+      // --- Students ---
+      match /students/{studentId} {
+        allow get: if isOwner(userId) && isValidId(studentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         isValidStudent(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'nisn', 'fullName', 'gender',
+                           'className', 'localCreatedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'nisn', 'fullName', 'gender',
+                           'className', 'localCreatedAt', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(studentId) &&
+                         isValidStudent(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'nisn', 'fullName', 'gender', 'className',
+                           'localCreatedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(studentId);
+      }
+
+      // --- Teacher & Subject Assignments ---
+      match /teacherSubjects/{tsId} {
+        allow get: if isOwner(userId) && isValidId(tsId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(tsId) &&
+                         isValidTeacherSubject(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'teacherName', 'subjectName', 'nip',
+                           'localCreatedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'teacherName', 'subjectName', 'nip',
+                           'localCreatedAt', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(tsId) &&
+                         isValidTeacherSubject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'teacherName', 'subjectName', 'nip',
+                           'localCreatedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(tsId);
+      }
+
+      // --- Attendance Records ---
+      match /attendance/{attId} {
+        allow get: if isOwner(userId) && isValidId(attId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attId) &&
+                         isValidAttendance(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'studentNisn', 'className', 'teacherName',
+                           'subjectName', 'date', 'session', 'status',
+                           'note', 'localUpdatedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'studentNisn', 'className', 'teacherName',
+                           'subjectName', 'date', 'session', 'status',
+                           'note', 'localUpdatedAt', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(attId) &&
+                         isValidAttendance(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'studentNisn', 'className', 'teacherName', 'subjectName',
+                           'date', 'session', 'status', 'note',
+                           'localUpdatedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(attId);
+      }
+
+      // --- Grade Records (T / UH / Ujian) ---
+      match /grades/{gradeId} {
+        allow get: if isOwner(userId) && isValidId(gradeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gradeId) &&
+                         isValidGrade(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'studentNisn', 'className', 'teacherName',
+                           'subjectName', 'type', 'title', 'date',
+                           'score', 'note', 'localUpdatedAt', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'studentNisn', 'className', 'teacherName',
+                           'subjectName', 'type', 'title', 'date',
+                           'score', 'note', 'localUpdatedAt', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gradeId) &&
+                         isValidGrade(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'studentNisn', 'className', 'teacherName', 'subjectName',
+                           'type', 'title', 'date', 'score', 'note',
+                           'localUpdatedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(gradeId);
+      }
+    }
+  }
+}
